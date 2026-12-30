@@ -165,6 +165,11 @@ class Result
                     self::SQM_MC_TEMP_DIR . DIRECTORY_SEPARATOR . $batchId . '/' . $batchId . '.tar');
                 $this->_driver->deleteFile($fileName . '.tar.gz');
             }
+        } catch (\SqualoMailMc_HttpError $e) {
+            $this->_helper->log(
+                'Batch ' . $batchId . ' status check failed, leaving it pending. ' . $e->getFriendlyMessage()
+            );
+            return [];
         } catch (\SqualoMailMc_Error $e) {
             $this->_helper->log($e->getFriendlyMessage());
             return false;
@@ -173,6 +178,7 @@ class Result
         }
         return $files;
     }
+
     protected function processEachResponseFile($files, $batchId, $sqmmcStoreId, $storeId)
     {
         $listId = $this->_helper->getDefaultList($storeId);
@@ -186,7 +192,7 @@ class Result
                     if ($item->status_code != 200) {
                         //parse error
                         $response = json_decode($item->response);
-                        if (preg_match('/already exists/', $response->detail)) {
+                        if (preg_match('/already exist/', $response->detail)) {
                             $this->_updateSyncData(
                                 $sqmmcStoreId,
                                 $listId,
